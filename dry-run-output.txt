@@ -1,0 +1,51 @@
+=== stoa-gasless-pay-agent ===
+mode: DRY RUN — nothing submitted on-chain
+chain: Robinhood Chain (4663), RPC https://rpc.mainnet.chain.robinhood.com
+USDG: 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168 (6 decimals)
+
+[1] services listed: 1 total, 1 active
+    - ed1bd215 | Stoa trade brief (example) | 0.01 USDG/call | calls served: 43 | seller 0x198c5C93259BEacd55862B8bEA0474a78441f995
+[1] chosen (cheapest active): ed1bd215 "Stoa trade brief (example)" — 0.01 USDG/call
+    endpoint: https://stoadex.com/api/v1/services/example/brief
+
+[2] /call x402 requirement:
+    network: eip155:4663 | asset: 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168
+    payTo (seller): 0x198c5C93259BEacd55862B8bEA0474a78441f995
+    maxAmountRequired: 10000 (= 0.01 USDG)
+    nonce: 0xeace23bcfb814cf97d7b58c2b67a806d6fe8f4887c93b08901198926dcbabfaa
+    pay id: f23ee2801c4567ee | block: 127146186
+    header template: stoa3009:ed1bd215:f23ee2801c4567ee:127146186:<payer address>
+
+[3] GET https://stoadex.com/api/v1/services/example/brief?token=0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168 (no payment):
+    HTTP 402 (expect 402 Payment Required)
+    x402 accepts: payTo 0x198c5C93259BEacd55862B8bEA0474a78441f995, maxAmountRequired 10000, asset 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168
+    402 nonce: 0xf3b89fc55cd65ed32ebc7fa2a17b9234996d19b2e3faa73fba4699872808b4bb
+    note: the 402 derives its own nonce per request; the payment uses the /call nonce above.
+
+[4] payer wallet: 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    USDG balance: 0 (= 0 USDG) | price: 10000 (= 0.01 USDG)
+    ETH balance (gas token): 0 wei
+
+!! FAIL CLOSED: USDG balance 0 < price 10000.
+   The wallet needs at least 0.01 USDG on Robinhood Chain before the live run.
+   Nothing was signed for submission and nothing was sent on-chain.
+   (Dry-run verification below still ran: the signature is built and
+    verified locally, but it can only be submitted once funded.)
+
+[5] EIP-3009 TransferWithAuthorization signed (local only):
+    domain: Global Dollar v1, chain 4663, contract 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168
+    from: 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    to: 0x198c5C93259BEacd55862B8bEA0474a78441f995 | value: 10000 | validAfter: 0 | validBefore: 1796109313 (now + 1800s)
+    nonce: 0xeace23bcfb814cf97d7b58c2b67a806d6fe8f4887c93b08901198926dcbabfaa
+    signature: 0x64885b9a33…[redacted — a live authorization while valid]
+
+[6] signature verification:
+    recovered signer: 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    expected payer:   0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    OK — signature is valid for exactly this domain + message.
+
+=== DRY RUN COMPLETE ===
+- Service listed, 402 read, x402 requirement parsed, authorization
+  signed and verified locally. NOTHING was submitted on-chain.
+- BLOCKER for the live run: fund the wallet with >= 0.01 USDG
+  on Robinhood Chain first (see README "Funding").
