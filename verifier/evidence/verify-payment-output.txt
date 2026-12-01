@@ -1,0 +1,46 @@
+=== Stoa gasless payment — independent on-chain verification ===
+tx:    0x1f0478b578c6cd12dbfcdb2de0718aa0e368f2a4361c322e2745969be3987a69
+rpc:   https://rpc.mainnet.chain.robinhood.com (chain 4663)
+explorer: https://robinhoodchain.blockscout.com/tx/0x1f0478b578c6cd12dbfcdb2de0718aa0e368f2a4361c322e2745969be3987a69
+
+[1] transaction
+  [PASS] tx succeeded — block 127153625, status success
+  [PASS] tx.to is the USDG contract — to 0x5fc5360d0400a0fd4f2af552add042d716f1d168
+  [PASS] tx carries no ETH value (payment is token-only) — value 0 wei
+
+[2] calldata — EIP-3009 authorization
+  [PASS] calldata decodes as transferWithAuthorization(v,r,s) — selector 0xe3ee160e
+    payer (from):  0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    payee (to):    0x198c5C93259BEacd55862B8bEA0474a78441f995
+    value:         10000 base units = 0.01 USDG
+    validAfter:    0 (1970-01-01T00:00:00.000Z)
+    validBefore:   1796110117 (2026-12-01T07:28:37.000Z)
+    nonce:         0x5fafa0521484171ff2329e3e005cd14ee7b0f98578c455586518a322c1a9608f
+    signature:     v=28 r=0xcb53f448ea… s=0x3f71f193ac… (full sig is public calldata)
+
+[3] logs
+  [PASS] AuthorizationUsed log present
+  [PASS] AuthorizationUsed.authorizer == calldata from — 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+  [PASS] AuthorizationUsed.nonce == calldata nonce
+  [PASS] Transfer log present
+  [PASS] Transfer.from == payer
+  [PASS] Transfer.to == payee
+  [PASS] Transfer.value == authorized value — 10000 base units
+
+[4] signature
+  [PASS] signature recovers to the payer — domain "Global Dollar" v1, recovered 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+
+[5] validity window
+  [PASS] block timestamp > validAfter — block 1796108329 (2026-12-01T06:58:49.000Z)
+  [PASS] block timestamp < validBefore — 1788s before expiry
+
+[6] gasless proof
+  [PASS] tx sender (relayer) != payer — sender 0x028afb39a0fa1432582e502d093132dca70b63d7, payer 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    gas: 85371 @ 20000000 wei = 1707420000000 wei, charged to the sender (relayer), not the payer
+
+[7] nonce state
+  [PASS] authorizationState(payer, nonce) == true (nonce consumed)
+
+=== ALL CHECKS PASSED ===
+payer 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E paid 0.01 USDG to 0x198c5C93259BEacd55862B8bEA0474a78441f995;
+submitted by relayer 0x028afb39a0fa1432582e502d093132dca70b63d7 in block 127153625; payer spent 0 gas.

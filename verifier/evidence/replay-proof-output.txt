@@ -1,0 +1,24 @@
+=== EIP-3009 replay-rejection proof (read-only; nothing broadcast) ===
+tx:  0x1f0478b578c6cd12dbfcdb2de0718aa0e368f2a4361c322e2745969be3987a69
+rpc: https://rpc.mainnet.chain.robinhood.com
+
+payer:         0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+nonce:         0x5fafa0521484171ff2329e3e005cd14ee7b0f98578c455586518a322c1a9608f
+validBefore:   1796110117 (2026-12-01T07:28:37.000Z)
+payment block: 127153625 (timestamp 1796108329, 1788s before expiry)
+
+[1] nonce consumed (permanent EIP-3009 flag)
+  [PASS] authorizationState(payer, nonce) == true — flipped by the AuthorizationUsed log inside the payment tx; EIP-3009 never resets it
+
+[2] replay of the exact settled calldata at the latest block
+  [PASS] replay reverts — revert: AuthorizationExpired() (selector 0x0f05f5bf)
+
+[3] RPC capability controls (why the in-window case is proven by leg 1, not re-simulated)
+  archive probe (benign balanceOf at payment block): not available — RPC said: historical state 7f1ffd8b107338b70da92ef7e07070e4cd2f5955a7ed1f1148dabb92a3b3ba4d is not available
+  override probe (tampered signature under a time override): returns success for a tampered signature — overrides do NOT execute on this RPC, so they are not used as evidence
+  in-window case rests on leg 1: the consumed-nonce flag is set from
+  block 127153625 onward and never resets, so every block in
+  [127153625, validBefore) rejects via the nonce, and every later
+  block rejects via expiry (leg 2). No gap.
+
+=== REPLAY PROOF PASSED — the settled authorization is dead ===

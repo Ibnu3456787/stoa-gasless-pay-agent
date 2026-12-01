@@ -148,6 +148,90 @@ Run it with `RELAYER_KEY_FILE=<relayer key file> SEND=1 node pay-gasless.mjs`:
   answered **HTTP 200** (same brief: safety verdict **ok**).
 - ✅ Stoa `/services/verify` (no consume): `{"paid":true,"service":"ed1bd215","method":"eip3009","from":"0x538e…","amount":"0.01","tx":"0x1f0478…"}`.
 
+## Verify it yourself
+
+Don't trust this README — check the payment from chain data alone. The
+[`verifier/`](verifier/) package is keyless and read-only (no wallet, no
+Stoa API): it decodes the settled transaction, re-derives every claim
+this repo makes, and prints a pass/fail checklist.
+
+```bash
+npm install
+npm run verify   # decode tx + logs, recover the signer, prove gasless
+npm run replay   # prove the settled authorization cannot be replayed
+npm run policy   # agent-side caps: the real payment vs refused hypotheticals
+```
+
+Each script takes an optional tx hash (default: the handed-in relayer
+payment `0x1f0478…a69`) and `--rpc <url>`. Captured real outputs from
+1 Dec 2026 are committed under
+[`verifier/evidence/`](verifier/evidence/).
+
+**`verify-payment.mjs`** — 14 checks, all PASS on the handed-in tx:
+
+```
+[1] transaction
+  [PASS] tx succeeded — block 127153625, status success
+  [PASS] tx.to is the USDG contract
+  [PASS] tx carries no ETH value (payment is token-only)
+[2] calldata — EIP-3009 authorization
+  [PASS] calldata decodes as transferWithAuthorization(v,r,s)
+    payer (from):  0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    payee (to):    0x198c5C93259BEacd55862B8bEA0474a78441f995
+    value:         10000 base units = 0.01 USDG
+    nonce:         0x5fafa0521484171ff2329e3e005cd14ee7b0f98578c455586518a322c1a9608f
+[3] logs
+  [PASS] AuthorizationUsed log present (+ authorizer/nonce match calldata)
+  [PASS] Transfer log present (+ from/to/value match calldata)
+[4] signature
+  [PASS] signature recovers to the payer — domain "Global Dollar" v1
+[5] validity window
+  [PASS] block timestamp > validAfter / < validBefore (1788s before expiry)
+[6] gasless proof
+  [PASS] tx sender (relayer) != payer — gas 85371 @ 20000000 wei, charged to the relayer
+[7] nonce state
+  [PASS] authorizationState(payer, nonce) == true (nonce consumed)
+=== ALL CHECKS PASSED ===
+```
+
+**`replay-proof.mjs`** — re-submits the exact settled calldata via
+`eth_call` (free, nothing broadcast) and shows it is dead:
+
+```
+[1] nonce consumed (permanent EIP-3009 flag)
+  [PASS] authorizationState(payer, nonce) == true
+[2] replay of the exact settled calldata at the latest block
+  [PASS] replay reverts — revert: AuthorizationExpired() (selector 0x0f05f5bf)
+[3] RPC capability controls …
+=== REPLAY PROOF PASSED — the settled authorization is dead ===
+```
+
+Leg 3 is deliberately honest about RPC limits: this public RPC has no
+archive state and its block-time overrides don't execute (both proven by
+controls in the script), so the in-window case rests on the
+consumed-nonce flag — set inside the payment tx itself and never reset —
+while the post-expiry case is shown by the live revert. The two
+rejections overlap with no gap.
+
+**`policy-caps.mjs`** — the agent-side policy gate
+([`verifier/policy.json`](verifier/policy.json): per-payment cap
+0.05 USDG, daily cap 0.20 USDG, payee allowlist, max 3600s validity,
+relayer must differ from payer), evaluated against the real payment —
+including the payer's same-day USDG outflow measured from chain logs
+(0.01 USDG: the earlier self-submitted attempt) — and against five
+hypotheticals that each break one rule:
+
+```
+[1] the real settled payment, evaluated against policy
+  [ALLOW] real payment
+[2] hypothetical payments the policy refuses BEFORE signing (simulation)
+  [REFUSE] 0.06 USDG to the allowed seller (over per-payment cap)
+  [REFUSE] 0.04 USDG after 0.17 USDG already spent today (over daily cap)
+  [REFUSE] 0.01 USDG to a non-allowlisted payee
+  [REFUSE] 0.01 USDG with a 2-hour validity window
+  [REFUSE] 0.01 USDG self-submitted by the payer (not gasless)
+```
+
 ## Funding (for the live run)
 
 The live run needs, on Robinhood Chain, in the payer wallet

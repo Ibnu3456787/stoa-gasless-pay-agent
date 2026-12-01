@@ -1,0 +1,28 @@
+=== agent payment policy — caps enforced before signing ===
+policy: /home/hatch/workspace/stoa-gasless-pay-agent/verifier/policy.json
+  per-payment cap: 0.05 USDG | daily cap: 0.20 USDG
+  allowed payees:  0x198c5C93259BEacd55862B8bEA0474a78441f995
+  max validity:    3600s | relayer must differ from payer: true
+tx: 0x1f0478b578c6cd12dbfcdb2de0718aa0e368f2a4361c322e2745969be3987a69
+
+[1] the real settled payment, evaluated against policy
+    payer 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E -> payee 0x198c5C93259BEacd55862B8bEA0474a78441f995, 0.01 USDG
+    validity: validAfter 0, validBefore 1796110117 (exposure from block time: 1788s), submitter (relayer) 0x028afb39a0fa1432582e502d093132dca70b63d7
+    payer's USDG outflow earlier that UTC day: 0.01 USDG (scanned blocks 126953625..127153624)
+  [ALLOW] real payment
+
+[2] hypothetical payments the policy refuses BEFORE signing (simulation)
+  [REFUSE] 0.06 USDG to the allowed seller (over per-payment cap)
+         - value 0.06 USDG exceeds per-payment cap 0.05 USDG
+  [REFUSE] 0.04 USDG after 0.17 USDG already spent today (over daily cap)
+         - day volume would reach 0.21 USDG, over daily cap 0.20 USDG
+  [REFUSE] 0.01 USDG to a non-allowlisted payee
+         - payee 0x000000000000000000000000000000000000dEaD is not on the allowlist
+  [REFUSE] 0.01 USDG with a 2-hour validity window
+         - validity window 7200s (from evaluation time) exceeds max 3600s
+  [REFUSE] 0.01 USDG self-submitted by the payer (not gasless)
+         - submitter == payer (not gasless; a relayer must submit)
+
+=== policy demo complete ===
+The real payment is inside policy on every rule; each hypothetical
+breaks exactly one rule and is refused locally, before any signature.

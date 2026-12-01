@@ -7,7 +7,10 @@
   "private": false,
   "scripts": {
     "dry": "node pay-gasless.mjs",
-    "send": "SEND=1 node pay-gasless.mjs"
+    "send": "SEND=1 node pay-gasless.mjs",
+    "verify": "node verifier/verify-payment.mjs",
+    "replay": "node verifier/replay-proof.mjs",
+    "policy": "node verifier/policy-caps.mjs"
   },
   "dependencies": {
     "viem": "^2.37.0"
