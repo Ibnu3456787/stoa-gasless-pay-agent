@@ -66,6 +66,14 @@ const KEY_FILE =
 const SERVICE_ID = process.env.SERVICE_ID ?? null;
 const TOKEN = process.env.TOKEN ?? USDG; // token the example brief reports on
 const SEND = process.env.SEND === '1';
+// Relayer mode (required by Nomad's "Gasless" check: the authorization must
+// be submitted by a DIFFERENT wallet than the payer). When RELAYER_KEY_FILE
+// is set, the payer signs the authorization and the relayer wallet submits
+// it (paying the gas); the USDG still comes from the payer via the
+// authorization. The relayer is funded with a dust of ETH from the payer
+// first if it holds too little.
+const RELAYER_KEY_FILE = process.env.RELAYER_KEY_FILE ?? null;
+const RELAYER_FUND_WEI = 20000000000000n; // 0.00002 ETH — ~10x one submit's gas
 const VALIDITY_SECONDS = 1800; // validBefore = now + 30 min (docs allow at most 1 hour)
 
 const usdgAbi = parseAbi([
@@ -251,25 +259,52 @@ function main() {
       throw new Error(`insufficient USDG (${usdgBalance} < ${price}) — refusing to submit`);
     }
     // Self-submit needs ETH for gas; a relayer can submit instead (docs:
-    // "your runner or any relayer pays the gas"). No public relayer endpoint
-    // is documented by Stoa, so the live path is: self-submit if the wallet
-    // holds enough ETH, otherwise stop and say so.
-    const walletClient = createWalletClient({ account, chain: { id: CHAIN_ID, name: 'Robinhood Chain', nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [RPC_URL] } } }, transport: http(RPC_URL) });
+    // "your runner or any relayer pays the gas"). Nomad's "Gasless" check
+    // requires the tx sender to differ from the payer, so the live path is:
+    // relayer mode when RELAYER_KEY_FILE is set (relayer funded with dust
+    // ETH from the payer first), otherwise self-submit if the payer holds
+    // enough ETH.
+    let submitter = account;
+    let submitterClient = createWalletClient({ account, chain: { id: CHAIN_ID, name: 'Robinhood Chain', nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [RPC_URL] } } }, transport: http(RPC_URL) });
+    if (RELAYER_KEY_FILE) {
+      const relayerPk = (() => {
+        const raw = readFileSync(RELAYER_KEY_FILE, 'utf8');
+        for (const line of raw.split('\n')) {
+          const m = line.match(/^\s*private key\s*:\s*(?:0x)?([0-9a-fA-F]{64})\s*$/i);
+          if (m) return `0x${m[1]}`;
+        }
+        throw new Error(`no "Private key: <64 hex>" line found in relayer key file (${RELAYER_KEY_FILE})`);
+      })();
+      submitter = privateKeyToAccount(relayerPk);
+      submitterClient = createWalletClient({ account: submitter, chain: { id: CHAIN_ID, name: 'Robinhood Chain', nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [RPC_URL] } } }, transport: http(RPC_URL) });
+      console.log(`\n[7a] relayer mode: submitter ${submitter.address} (payer ${account.address} only signs)`);
+      const relayerEth = await publicClient.getBalance({ address: submitter.address });
+      console.log(`    relayer ETH: ${relayerEth} wei`);
+      if (relayerEth < RELAYER_FUND_WEI) {
+        const payerClient = createWalletClient({ account, chain: { id: CHAIN_ID, name: 'Robinhood Chain', nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [RPC_URL] } } }, transport: http(RPC_URL) });
+        const fundHash = await payerClient.sendTransaction({ to: submitter.address, value: RELAYER_FUND_WEI });
+        const fundReceipt = await publicClient.waitForTransactionReceipt({ hash: fundHash });
+        if (fundReceipt.status !== 'success') throw new Error(`relayer funding tx reverted: ${fundHash}`);
+        console.log(`    funded relayer with ${RELAYER_FUND_WEI} wei ETH: tx ${fundHash}`);
+      }
+    }
+    const walletClient = submitterClient;
     let gas;
     try {
       gas = await publicClient.estimateContractGas({
         address: USDG, abi: usdgAbi, functionName: 'transferWithAuthorization',
         args: [message.from, message.to, message.value, message.validAfter, message.validBefore, message.nonce, v, r, s],
-        account,
+        account: submitter,
       });
     } catch (e) {
       throw new Error(`gas estimation failed (authorization likely unusable on-chain): ${e.message?.slice(0, 300)}`);
     }
     const gasPrice = await publicClient.getGasPrice();
     const gasCost = gas * gasPrice;
-    console.log(`\n[7] LIVE submit: estimated gas ${gas} @ ${gasPrice} wei = ${gasCost} wei; ETH balance ${ethBalance} wei`);
-    if (ethBalance < gasCost) {
-      throw new Error(`no ETH for gas (${ethBalance} < ${gasCost} wei) and no relayer configured — fund a dust amount of ETH on Robinhood Chain or point a relayer at the signed authorization`);
+    const submitterEth = await publicClient.getBalance({ address: submitter.address });
+    console.log(`\n[7] LIVE submit: estimated gas ${gas} @ ${gasPrice} wei = ${gasCost} wei; submitter ETH ${submitterEth} wei (payer ETH ${ethBalance} wei)`);
+    if (submitterEth < gasCost) {
+      throw new Error(`no ETH for gas (${submitterEth} < ${gasCost} wei) and no relayer configured — fund a dust amount of ETH on Robinhood Chain or point a relayer at the signed authorization`);
     }
     const hash = await walletClient.writeContract({
       address: USDG, abi: usdgAbi, functionName: 'transferWithAuthorization',
@@ -293,7 +328,7 @@ function main() {
     console.log(`\n[9] verify (no consume): ${JSON.stringify(verify.body).slice(0, 400)}`);
 
     console.log(`\n=== LIVE RUN COMPLETE ===`);
-    console.log(`- payment tx: ${hash}`);
+    console.log(`- payment tx: ${hash} (submitted by ${submitter.address}; payer ${account.address} only signed)`);
     console.log(`- explorer: https://robinhoodchain.blockscout.com/tx/${hash}`);
     console.log(`- service result above (HTTP ${paid.status}).`);
   })().catch((e) => {

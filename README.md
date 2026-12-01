@@ -59,6 +59,8 @@ All read live from Stoa's API / docs on 1 Dec 2026:
 npm install
 node pay-gasless.mjs            # dry run (default): everything free/off-chain + local signature
 SEND=1 node pay-gasless.mjs    # live run: submit the authorization on-chain, then call the service
+# relayer run (the gasless one Nomad accepts — payer signs, another wallet submits):
+RELAYER_KEY_FILE=<relayer key file> SEND=1 node pay-gasless.mjs
 ```
 
 Environment (all optional):
@@ -68,6 +70,7 @@ Environment (all optional):
 | `WALLET_KEY_FILE` | `~/workspace/wallets/evm-wallet-2026-11-18.txt` | Key file with a `Private key: <64 hex>` line. Read at runtime, never printed or committed. |
 | `RPC_URL` | `https://rpc.mainnet.chain.robinhood.com` | Robinhood Chain RPC. |
 | `STOA_API` | `https://stoadex.com/api/v1` | Stoa API base. |
+| `RELAYER_KEY_FILE` | — (self-submit) | Key file for the relayer wallet. When set, the payer only signs and the relayer submits the authorization (this is the run Nomad's "Gasless" check accepts). |
 | `SERVICE_ID` | cheapest active | Force a service id. |
 | `TOKEN` | USDG | Token address the example brief reports on. |
 
@@ -120,6 +123,31 @@ block 127148010, status success. Then `SEND=1 node pay-gasless.mjs`:
   context (BTC $60,301.50, ETH $1,694.38, Fear & Greed 11 — Extreme fear).
 - ✅ Stoa `/services/verify` (no consume): `{"paid":true,"service":"ed1bd215","method":"eip3009","from":"0x538e…","amount":"0.01","tx":"0xa3d80e…"}`.
 
+> ⚠️ **That first payment did NOT pass Nomad's "Gasless" check** — because
+> the payer wallet sent the transaction itself (and paid its own gas),
+> Nomad rejected the hand-in: *"Your wallet sent this transaction itself.
+> Sign a TransferWithAuthorization and let another wallet send it."* The
+> valid hand-in uses the relayer run below instead.
+
+## Relayer run (1 Dec 2026) — the valid gasless payment
+
+Full log in [`live-run-relayer-output.txt`](live-run-relayer-output.txt).
+Same flow, but the authorization is submitted by a **separate relayer
+wallet** (`0x028afB39A0Fa1432582e502d093132Dca70b63d7`, funded with 0.00002
+ETH from the payer — tx
+[`0x82a1e039117da634da087ced63aea3f1e7371ed1a4d1f49b5fc7ae6ffe9e138e`](https://robinhoodchain.blockscout.com/tx/0x82a1e039117da634da087ced63aea3f1e7371ed1a4d1f49b5fc7ae6ffe9e138e)).
+Run it with `RELAYER_KEY_FILE=<relayer key file> SEND=1 node pay-gasless.mjs`:
+
+- ✅ Real USDG payment: **0.01 USDG** from the agent wallet `0x538e…bb39E`
+  (signed only) to the seller `0x198c…f995`, submitted on-chain by the
+  relayer — tx
+  [**`0x1f0478b578c6cd12dbfcdb2de0718aa0e368f2a4361c322e2745969be3987a69`**](https://robinhoodchain.blockscout.com/tx/0x1f0478b578c6cd12dbfcdb2de0718aa0e368f2a4361c322e2745969be3987a69),
+  block 127153625, status success. Gas 87,216 @ 20,088,000 wei, paid by the
+  relayer. **This is the transaction handed in to Nomad.**
+- ✅ Service call with `X-Stoa-Pay: stoa3009:ed1bd215:05ac31bfbfe0268c:127153483:0x538e…`
+  answered **HTTP 200** (same brief: safety verdict **ok**).
+- ✅ Stoa `/services/verify` (no consume): `{"paid":true,"service":"ed1bd215","method":"eip3009","from":"0x538e…","amount":"0.01","tx":"0x1f0478…"}`.
+
 ## Funding (for the live run)
 
 The live run needs, on Robinhood Chain, in the payer wallet
@@ -164,7 +192,10 @@ it was swapped to 0.084742 USDG via Stoa (see "Live run result" above).
 ## Handing in (bounty checklist)
 
 1. This public repo + README.
-2. The tx hash of the real USDG payment on Robinhood Chain (live run).
+2. The tx hash of the real USDG payment on Robinhood Chain — the **relayer**
+   run: `0x1f0478b578c6cd12dbfcdb2de0718aa0e368f2a4361c322e2745969be3987a69`
+   (the first, self-submitted payment `0xa3d80e…` failed Nomad's Gasless
+   check and is documented in the README only as a lesson learned).
 3. A short note or screen recording showing the service result.
 4. No private keys or secrets committed — verified with `grep` before push.
 
