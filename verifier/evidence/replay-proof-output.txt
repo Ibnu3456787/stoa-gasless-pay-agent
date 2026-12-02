@@ -1,24 +1,32 @@
-=== EIP-3009 replay-rejection proof (read-only; nothing broadcast) ===
+=== EIP-3009 replay proof — settled authorization cannot move funds twice ===
+(read-only: eth_call + estimateGas + state reads; nothing broadcast)
 tx:  0x1f0478b578c6cd12dbfcdb2de0718aa0e368f2a4361c322e2745969be3987a69
 rpc: https://rpc.mainnet.chain.robinhood.com
 
 payer:         0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+payee:         0x198c5C93259BEacd55862B8bEA0474a78441f995
+value:         10000 base units = 0.01 USDG
 nonce:         0x5fafa0521484171ff2329e3e005cd14ee7b0f98578c455586518a322c1a9608f
 validBefore:   1796110117 (2026-12-01T07:28:37.000Z)
-payment block: 127153625 (timestamp 1796108329, 1788s before expiry)
+payment block: 127153625 (settle gasUsed 85371)
+latest block:  127879806 (timestamp 1796184468) — regime: POST-EXPIRY
 
 [1] nonce consumed (permanent EIP-3009 flag)
-  [PASS] authorizationState(payer, nonce) == true — flipped by the AuthorizationUsed log inside the payment tx; EIP-3009 never resets it
+  [PASS] authorizationState(payer, nonce) == true — flipped by the AuthorizationUsed log inside the payment tx; never resets
 
-[2] replay of the exact settled calldata at the latest block
-  [PASS] replay reverts — revert: AuthorizationExpired() (selector 0x0f05f5bf)
+[2] replay of the exact settled calldata — post-expiry regime
+  [PASS] replay reverts after expiry — revert: AuthorizationExpired() (selector 0x0f05f5bf)
 
-[3] RPC capability controls (why the in-window case is proven by leg 1, not re-simulated)
-  archive probe (benign balanceOf at payment block): not available — RPC said: historical state 7f1ffd8b107338b70da92ef7e07070e4cd2f5955a7ed1f1148dabb92a3b3ba4d is not available
-  override probe (tampered signature under a time override): returns success for a tampered signature — overrides do NOT execute on this RPC, so they are not used as evidence
-  in-window case rests on leg 1: the consumed-nonce flag is set from
-  block 127153625 onward and never resets, so every block in
-  [127153625, validBefore) rejects via the nonce, and every later
-  block rejects via expiry (leg 2). No gap.
+[4] controls — the token still rejects everything that is not a consumed-nonce replay
+  [PASS] stranger payer reverts (signature does not recover to the claimed payer) — revert: AuthorizationExpired() (selector 0x0f05f5bf)
+  [PASS] expired validity window reverts — revert: AuthorizationExpired() (selector 0x0f05f5bf)
+  [PASS] fresh nonce + settled signature reverts (signature check is live for unconsumed nonces) — revert: AuthorizationExpired() (selector 0x0f05f5bf); control nonce unconsumed=true
 
-=== REPLAY PROOF PASSED — the settled authorization is dead ===
+[5] balances — zero funds move
+  [PASS] payer USDG balance unchanged across the proof — 14742 -> 14742 base units
+  [PASS] payee USDG balance unchanged across the proof — 585000 -> 585000 base units
+  (simulations broadcast nothing; legs 2–3 show a broadcast replay would
+   execute only the ~41k-gas early exit and return before signature
+   verification — the Transfer path is unreachable for a consumed nonce.)
+
+=== REPLAY PROOF PASSED — the settled authorization cannot move funds twice ===

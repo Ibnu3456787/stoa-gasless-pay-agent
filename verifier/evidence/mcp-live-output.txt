@@ -1,0 +1,325 @@
+[stoa-mcp] stoa-gasless-pay MCP server ready (stdio)
+
+=== initialize ===
+{
+  "protocolVersion": "2024-11-05",
+  "capabilities": {
+    "tools": {}
+  },
+  "serverInfo": {
+    "name": "stoa-gasless-pay",
+    "version": "1.0.0"
+  }
+}
+
+=== tools/list ===
+[
+  "stoa_services",
+  "stoa_quote",
+  "stoa_policy_check",
+  "stoa_pay",
+  "stoa_pay_batch",
+  "stoa_verify_payment",
+  "stoa_receipts"
+]
+
+=== stoa_services ===
+{
+  "services": [
+    {
+      "id": "ed1bd215",
+      "name": "Stoa trade brief (example)",
+      "summary": "Example service: Stoa's safety check plus CoinMarketCap context for one Robinhood Chain token, as JSON",
+      "category": "analysis",
+      "endpoint": "https://stoadex.com/api/v1/services/example/brief",
+      "docs": "https://stoadex.com/docs/agent-services",
+      "price": "0.01",
+      "createdAt": 1795713060,
+      "calls": 51,
+      "lockedStoa": 1561891,
+      "active": true,
+      "wallet": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+      "page": "https://stoadex.com/agents/services#ed1bd215",
+      "buy": "https://stoadex.com/api/v1/services/ed1bd215/call"
+    }
+  ]
+}
+
+=== stoa_quote ===
+{
+  "service": {
+    "id": "ed1bd215",
+    "name": "Stoa trade brief (example)",
+    "priceUsdg": "0.01",
+    "seller": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+    "calls": 51
+  },
+  "terms": {
+    "payTo": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+    "amountBaseUnits": "10000",
+    "amountUsdg": 0.01,
+    "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+    "network": "eip155:4663",
+    "nonce": "0xe81be21ace6c2192dd6a003578b4460f1b98067fa4a54775f1b48404840b74f0",
+    "payId": "920c142dee6d43c4",
+    "payBlock": 127876143
+  },
+  "note": "402 cross-check passed (payTo and amount match /call). Nothing signed."
+}
+
+=== stoa_policy_check ALLOW (0.01 to seller) ===
+{
+  "decision": "ALLOW",
+  "reasons": [],
+  "measured": {
+    "dayVolumeBeforeUsdg": "0.02",
+    "dayVolumeNote": "scanned blocks 127738736..127876182 for UTC day starting 1796169600",
+    "gasPriceWei": "20056000",
+    "gasPriceCeilingWei": "100000000"
+  },
+  "policy": {
+    "perPaymentCapUsdg": "0.05",
+    "dailyCapUsdg": "0.20",
+    "allowedPayees": [
+      "0x198c5C93259BEacd55862B8bEA0474a78441f995"
+    ],
+    "maxValiditySeconds": 3600
+  }
+}
+
+=== stoa_policy_check REFUSE (0.06 over per-payment cap) ===
+{
+  "decision": "REFUSE",
+  "reasons": [
+    "value 0.06 USDG exceeds per-payment cap 0.05 USDG"
+  ],
+  "measured": {
+    "dayVolumeBeforeUsdg": "0.02",
+    "dayVolumeNote": "scanned blocks 127738736..127876373 for UTC day starting 1796169600",
+    "gasPriceWei": "20000000",
+    "gasPriceCeilingWei": "100000000"
+  },
+  "policy": {
+    "perPaymentCapUsdg": "0.05",
+    "dailyCapUsdg": "0.20",
+    "allowedPayees": [
+      "0x198c5C93259BEacd55862B8bEA0474a78441f995"
+    ],
+    "maxValiditySeconds": 3600
+  }
+}
+
+=== stoa_pay dry-run ===
+{
+  "service": "ed1bd215",
+  "method": "eoa",
+  "payer": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E",
+  "payee": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+  "amountBaseUnits": "10000",
+  "nonce": "0xc44a2c7e1fb81520d8142ea547e3dd00bb620e90e0ac0c20f2337175d3652eba",
+  "validBefore": "1796185906",
+  "policy": "ALLOW",
+  "dryRun": true,
+  "note": "Authorization signed locally and policy-checked; nothing submitted. Pass live:true to settle."
+}
+
+=== stoa_pay_batch LIVE ===
+{
+  "service": "ed1bd215",
+  "count": 2,
+  "payer": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E",
+  "relayer": "0x028afB39A0Fa1432582e502d093132Dca70b63d7",
+  "payments": [
+    {
+      "payId": "197d3cbceefa26ca",
+      "nonce": "0xea2995f8e9d7f690e5ebbbd9f5966cb90f7602b1a3079ed5af0d79db30fa51b3",
+      "amountBaseUnits": "10000"
+    },
+    {
+      "payId": "29919fcbfb12c230",
+      "nonce": "0xfb0861541522c0ab0c30d003efd64e6082ab468b95bbd4cb3e9d5737d6778d5b",
+      "amountBaseUnits": "10000"
+    }
+  ],
+  "totalBaseUnits": "20000",
+  "policy": "ALLOW (daily cap evaluated on batch total)",
+  "dryRun": false,
+  "txHash": "0xad8194f1880b3f62fa75c8202673e9937f5fc5a60ea234a9d52163d474c0dc90",
+  "blockNumber": "127877236",
+  "gasUsed": "133664",
+  "effectiveGasPriceWei": "20040000",
+  "note": "one transaction settled 2 payments",
+  "redeemed": [
+    {
+      "payId": "197d3cbceefa26ca",
+      "serviceHttpStatus": 200,
+      "stoaVerify": {
+        "paid": true,
+        "service": "ed1bd215",
+        "payment": {
+          "id": "197d3cbceefa26ca",
+          "method": "eip3009",
+          "from": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E",
+          "amount": "0.01",
+          "tx": "0xad8194f1880b3f62fa75c8202673e9937f5fc5a60ea234a9d52163d474c0dc90"
+        }
+      },
+      "receiptIndex": 3,
+      "receiptHash": "0x7c2ee06e3d91ac41d24037346695c51b232b53b079beae5f50f7511146dcb5c6",
+      "serviceResult": {
+        "token": "0x6354a37799e96ed6ccaecffbe1c100fa7f30cec8",
+        "safety": {
+          "chain": "robinhood",
+          "token": "0x6354a37799e96ed6CCaeCfFbE1c100FA7F30cec8",
+          "symbol": "ZENI",
+          "test": {
+            "amountIn": "1000000000000000",
+            "gas": "ETH",
+            "buyOk": false,
+            "sellOk": false,
+            "buyTaxPct": null,
+            "sellTaxPct": null,
+            "roundTripPct": null,
+            "why": "Stoa has no route to this token right now"
+          },
+          "creatorPct": null,
+          "top10Pct": null,
+          "verdict": "unknown",
+          "notes": [
+            "Stoa has no route to this token right now, so it could not be test-traded."
+          ],
+          "checkedAt": 1796184183
+        },
+        "market": {
+          "market": {
+            "totalMarketCapUsd": 2056649200000,
+            "marketCapChange24hPct": -1.155,
+            "btcDominancePct": 58.56,
+            "ethDominancePct": 9.897,
+            "btcUsd": 59788,
+            "ethUsd": 1662.94,
+            "usdgUsd": 0.999855,
+            "fearAndGreed": {
+              "value": 11,
+              "label": "Extreme fear",
+              "updated": "2026-12-02T03:53:10.035Z"
+            }
+          },
+          "tokens": [
+            {
+              "input": "0x6354a37799e96ed6ccaecffbe1c100fa7f30cec8",
+              "address": "0x6354a37799e96ed6ccaecffbe1c100fa7f30cec8",
+              "symbol": "ZENI",
+              "name": "Tokyo Futuro",
+              "listedOnCmc": true,
+              "priceUsd": 0.0
+
+=== stoa_verify_payment (batch tx) ===
+{
+  "txHash": "0xad8194f1880b3f62fa75c8202673e9937f5fc5a60ea234a9d52163d474c0dc90",
+  "blockNumber": "127877236",
+  "sender": "0x028afb39a0fa1432582e502d093132dca70b63d7",
+  "payments": [
+    {
+      "payer": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E",
+      "payee": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+      "valueBaseUnits": "10000",
+      "nonce": "0xea2995f8e9d7f690e5ebbbd9f5966cb90f7602b1a3079ed5af0d79db30fa51b3",
+      "transferLogMatches": true,
+      "nonceConsumed": true,
+      "gaslessSenderDiffersFromPayer": true
+    },
+    {
+      "payer": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E",
+      "payee": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+      "valueBaseUnits": "10000",
+      "nonce": "0xfb0861541522c0ab0c30d003efd64e6082ab468b95bbd4cb3e9d5737d6778d5b",
+      "transferLogMatches": true,
+      "nonceConsumed": true,
+      "gaslessSenderDiffersFromPayer": true
+    }
+  ],
+  "checks": [
+    {
+      "label": "tx succeeded",
+      "ok": true,
+      "detail": "block 127877236"
+    },
+    {
+      "label": "tx is Multicall3 aggregate3 batch",
+      "ok": true,
+      "detail": "2 inner calls"
+    },
+    {
+      "label": "payment 0xea2995f8…: Transfer log matches calldata",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "payment 0xea2995f8…: nonce consumed on-chain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "payment 0xea2995f8…: sender (relayer) != payer",
+      "ok": true,
+      "detail": "sender 0x028afb39a0fa1432582e502d093132dca70b63d7"
+    },
+    {
+      "label": "payment 0xfb086154…: Transfer log matches calldata",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "payment 0xfb086154…: nonce consumed on-chain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "payment 0xfb086154…: sender (relayer) != payer",
+      "ok": true,
+      "detail": "sender 0x028afb39a0fa1432582e502d093132dca70b63d7"
+    }
+  ],
+  "allPassed": true
+}
+
+=== stoa_receipts ===
+{
+  "receiptCount": 5,
+  "cryptoOk": true,
+  "receipts": [
+    {
+      "index": 0,
+      "txHash": "0x1f0478b578c6cd12dbfcdb2de0718aa0e368f2a4361c322e2745969be3987a69",
+      "method": "eoa-single-backfilled",
+      "hash": "0xbad5be53b6ea4edd5321f53cadd1d40fdc3216da06f3397a49ec8b358c5e0486"
+    },
+    {
+      "index": 1,
+      "txHash": "0x09ea8c12927dcccc9ac840145d4595b079f48e2c42e83de168d910bf6726bce4",
+      "method": "eoa-single-backfilled",
+      "hash": "0x5aad1262c88aedc5c25c1d1a62436939c77fc4640742646258854e350033d0ba"
+    },
+    {
+      "index": 2,
+      "txHash": "0xb8603fa5d1d6f29521965649466d3e1bc919f4088934bd94985dc94912c6459d",
+      "method": "erc1271-contract-wallet",
+      "hash": "0x908dececaa59173bb62e41c7534ebb8d6463bd531ebbd79ec66f12ea11d30cb1"
+    },
+    {
+      "index": 3,
+      "txHash": "0xad8194f1880b3f62fa75c8202673e9937f5fc5a60ea234a9d52163d474c0dc90",
+      "method": "eoa-batch-multicall3",
+      "hash": "0x7c2ee06e3d91ac41d24037346695c51b232b53b079beae5f50f7511146dcb5c6"
+    },
+    {
+      "index": 4,
+      "txHash": "0xad8194f1880b3f62fa75c8202673e9937f5fc5a60ea234a9d52163d474c0dc90",
+      "method": "eoa-batch-multicall3",
+      "hash": "0x747e5941700e10498a8aea231c4e05d8a7274798c8525edb76f2488e264f6010"
+    }
+  ]
+}
+
+=== MCP TEST CLIENT COMPLETE ===

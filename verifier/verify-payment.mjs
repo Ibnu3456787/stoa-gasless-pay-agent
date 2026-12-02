@@ -44,6 +44,7 @@ const USDG = '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168';
 
 const usdgAbi = parseAbi([
   'function transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)',
+  'function transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, bytes signature)',
   'function authorizationState(address authorizer, bytes32 nonce) view returns (bool)',
   'function name() view returns (string)',
   'function version() view returns (string)',
@@ -51,6 +52,7 @@ const usdgAbi = parseAbi([
   'event Transfer(address indexed from, address indexed to, uint256 value)',
   'event AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce)',
 ]);
+const erc1271Abi = parseAbi(['function isValidSignature(bytes32 hash, bytes signature) view returns (bytes4)']);
 
 const chain = {
   id: CHAIN_ID,
@@ -92,19 +94,26 @@ async function main() {
     const decoded = decodeFunctionData({ abi: usdgAbi, data: tx.input });
     if (decoded.functionName !== 'transferWithAuthorization') throw new Error(`unexpected function ${decoded.functionName}`);
     args = decoded.args;
-    check('calldata decodes as transferWithAuthorization(v,r,s)', true, `selector ${tx.input.slice(0, 10)}`);
+    check('calldata decodes as transferWithAuthorization', true,
+      `selector ${tx.input.slice(0, 10)}, ${args.length === 7 ? 'bytes-signature (ERC-1271) overload' : 'v/r/s overload'}`);
   } catch (e) {
-    check('calldata decodes as transferWithAuthorization(v,r,s)', false, e.message.slice(0, 200));
+    check('calldata decodes as transferWithAuthorization', false, e.message.slice(0, 200));
     process.exit(1);
   }
-  const [from, to, value, validAfter, validBefore, nonce, v, r, s] = args;
+  const isBytesOverload = args.length === 7;
+  const [from, to, value, validAfter, validBefore, nonce] = args;
   console.log(`    payer (from):  ${from}`);
   console.log(`    payee (to):    ${to}`);
   console.log(`    value:         ${value} base units = ${formatUnits(value, decimals)} USDG`);
   console.log(`    validAfter:    ${ts(validAfter)}`);
   console.log(`    validBefore:   ${ts(validBefore)}`);
   console.log(`    nonce:         ${nonce}`);
-  console.log(`    signature:     v=${v} r=${r.slice(0, 12)}… s=${s.slice(0, 12)}… (full sig is public calldata)`);
+  if (isBytesOverload) {
+    console.log(`    signature:     bytes ${args[6].slice(0, 14)}… (ERC-1271 contract-wallet signature; full sig is public calldata)`);
+  } else {
+    const [, , , , , , v, r, s] = args;
+    console.log(`    signature:     v=${v} r=${r.slice(0, 12)}… s=${s.slice(0, 12)}… (full sig is public calldata)`);
+  }
 
   console.log('\n[3] logs');
   const authLogs = receipt.logs.filter((l) => eq(l.address, USDG));
@@ -148,6 +157,21 @@ async function main() {
     ],
   };
   const message = { from, to, value, validAfter, validBefore, nonce };
+  if (isBytesOverload) {
+    // ERC-1271: recompute the EIP-712 digest and ask the payer contract
+    // wallet itself whether the calldata signature is valid for it.
+    const { hashTypedData } = await import('viem');
+    const digest = hashTypedData({
+      domain: { name: tokenName, version: tokenVersion ?? '1', chainId: CHAIN_ID, verifyingContract: USDG },
+      types, primaryType: 'TransferWithAuthorization', message,
+    });
+    const magic = await client.readContract({
+      address: from, abi: erc1271Abi, functionName: 'isValidSignature', args: [digest, args[6]],
+    });
+    check('ERC-1271 isValidSignature(digest, signature) == 0x1626ba7e', magic === '0x1626ba7e',
+      `payer contract ${from} returned ${magic}`);
+  } else {
+  const [, , , , , , v, r, s] = args;
   const signature = `0x${r.slice(2)}${s.slice(2)}${v.toString(16).padStart(2, '0')}`;
   let recovered = null;
   let usedVersion = null;
@@ -163,6 +187,7 @@ async function main() {
   }
   check('signature recovers to the payer', eq(recovered, from),
     `domain "${tokenName}" v${usedVersion ?? tokenVersion}, recovered ${recovered}`);
+  }
 
   console.log('\n[5] validity window');
   check('block timestamp > validAfter', block.timestamp > validAfter,

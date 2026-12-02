@@ -1,0 +1,33 @@
+=== signed receipt chain — verification ===
+receipts: 5 | domain: Stoa Gasless Pay Receipts v1 (chain 4663)
+
+[1] cryptographic layer (offline)
+  [PASS] receipt 0: index sequential — index=0
+  [PASS] receipt 0: prevHash links to previous receipt
+  [PASS] receipt 0: hash recomputes — 0xbad5be53b6ea4edd5321f53cadd1d40fdc3216da06f3397a49ec8b358c5e0486
+  [PASS] receipt 0: signature recovers to signer — 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+  [PASS] receipt 1: index sequential — index=1
+  [PASS] receipt 1: prevHash links to previous receipt
+  [PASS] receipt 1: hash recomputes — 0x5aad1262c88aedc5c25c1d1a62436939c77fc4640742646258854e350033d0ba
+  [PASS] receipt 1: signature recovers to signer — 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+  [PASS] receipt 2: index sequential — index=2
+  [PASS] receipt 2: prevHash links to previous receipt
+  [PASS] receipt 2: hash recomputes — 0x908dececaa59173bb62e41c7534ebb8d6463bd531ebbd79ec66f12ea11d30cb1
+  [PASS] receipt 2: signature recovers to signer — 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+  [PASS] receipt 3: index sequential — index=3
+  [PASS] receipt 3: prevHash links to previous receipt
+  [PASS] receipt 3: hash recomputes — 0x7c2ee06e3d91ac41d24037346695c51b232b53b079beae5f50f7511146dcb5c6
+  [PASS] receipt 3: signature recovers to signer — 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+  [PASS] receipt 4: index sequential — index=4
+  [PASS] receipt 4: prevHash links to previous receipt
+  [PASS] receipt 4: hash recomputes — 0x747e5941700e10498a8aea231c4e05d8a7274798c8525edb76f2488e264f6010
+  [PASS] receipt 4: signature recovers to signer — 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+
+[2] on-chain cross-check (every receipt vs its tx)
+  [PASS] receipt 0 (eoa-single-backfilled): tx 0x1f0478b578c6cd12… block 127153625 — success=true, blockMatch=true, transferMatch=true, nonceMatch=true
+  [PASS] receipt 1 (eoa-single-backfilled): tx 0x09ea8c12927dcccc… block 127870191 — success=true, blockMatch=true, transferMatch=true, nonceMatch=true
+  [PASS] receipt 2 (erc1271-contract-wallet): tx 0xb8603fa5d1d6f295… block 127876019 — success=true, blockMatch=true, transferMatch=true, nonceMatch=true
+  [PASS] receipt 3 (eoa-batch-multicall3): tx 0xad8194f1880b3f62… block 127877236 — success=true, blockMatch=true, transferMatch=true, nonceMatch=true
+  [PASS] receipt 4 (eoa-batch-multicall3): tx 0xad8194f1880b3f62… block 127877236 — success=true, blockMatch=true, transferMatch=true, nonceMatch=true
+
+=== RECEIPT CHAIN VERIFIED ===

@@ -1,0 +1,32 @@
+=== stoa-gasless-pay-agent ===
+mode: LIVE (SEND=1) — will submit on-chain
+chain: Robinhood Chain (4663), RPC https://rpc.mainnet.chain.robinhood.com
+USDG: 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168 (6 decimals)
+
+[1] services listed: 1 total, 1 active
+    - ed1bd215 | Stoa trade brief (example) | 0.01 USDG/call | calls served: 51 | seller 0x198c5C93259BEacd55862B8bEA0474a78441f995
+[1] chosen (cheapest active): ed1bd215 "Stoa trade brief (example)" — 0.01 USDG/call
+    endpoint: https://stoadex.com/api/v1/services/example/brief
+
+[2] /call x402 requirement:
+    network: eip155:4663 | asset: 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168
+    payTo (seller): 0x198c5C93259BEacd55862B8bEA0474a78441f995
+    maxAmountRequired: 10000 (= 0.01 USDG)
+    nonce: 0xd13cae03ee219e6ab8d16b0571988192f3713913b8bced284622a0f55ee2b999
+    pay id: e4b1035a0a60bebc | block: 127874067
+    header template: stoa3009:ed1bd215:e4b1035a0a60bebc:127874067:<payer address>
+
+[3] GET https://stoadex.com/api/v1/services/example/brief?token=0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168 (no payment):
+    HTTP 402 (expect 402 Payment Required)
+    x402 accepts: payTo 0x198c5C93259BEacd55862B8bEA0474a78441f995, maxAmountRequired 10000, asset 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168
+    402 nonce: 0x737de7d527419e6b8e233d4e32e3d674e2c620b0beed6d4e1b759814161ba382
+    note: the 402 derives its own nonce per request; the payment uses the /call nonce above.
+
+[4] payer wallet: 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    USDG balance: 44742 (= 0.044742 USDG) | price: 10000 (= 0.01 USDG)
+    ETH balance (gas token): 1333266874884000 wei
+
+[4b] policy gate: REFUSE (day volume before: 10000 base units, scanned blocks 127674070..127874109 for UTC day starting 1796169600; gas 20052000 wei, ceiling 100000000)
+     - value 0.01 USDG exceeds per-payment cap 0.005 USDG
+
+POLICY REFUSAL: nothing was signed, nothing submitted.

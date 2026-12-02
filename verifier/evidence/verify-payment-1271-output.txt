@@ -1,0 +1,46 @@
+=== Stoa gasless payment — independent on-chain verification ===
+tx:    0xb8603fa5d1d6f29521965649466d3e1bc919f4088934bd94985dc94912c6459d
+rpc:   https://rpc.mainnet.chain.robinhood.com (chain 4663)
+explorer: https://robinhoodchain.blockscout.com/tx/0xb8603fa5d1d6f29521965649466d3e1bc919f4088934bd94985dc94912c6459d
+
+[1] transaction
+  [PASS] tx succeeded — block 127876019, status success
+  [PASS] tx.to is the USDG contract — to 0x5fc5360d0400a0fd4f2af552add042d716f1d168
+  [PASS] tx carries no ETH value (payment is token-only) — value 0 wei
+
+[2] calldata — EIP-3009 authorization
+  [PASS] calldata decodes as transferWithAuthorization — selector 0xcf092995, bytes-signature (ERC-1271) overload
+    payer (from):  0x25A6f70DED3FF8A1BA8Dcee4EEb8430EcC3D1198
+    payee (to):    0x198c5C93259BEacd55862B8bEA0474a78441f995
+    value:         10000 base units = 0.01 USDG
+    validAfter:    0 (1970-01-01T00:00:00.000Z)
+    validBefore:   1796185819 (2026-12-02T04:30:19.000Z)
+    nonce:         0x8d946318166913e760a0304868398410d4a39b63b49fbbe96c4786f8dd9635b6
+    signature:     bytes 0x0dccf1f16712… (ERC-1271 contract-wallet signature; full sig is public calldata)
+
+[3] logs
+  [PASS] AuthorizationUsed log present
+  [PASS] AuthorizationUsed.authorizer == calldata from — 0x25A6f70DED3FF8A1BA8Dcee4EEb8430EcC3D1198
+  [PASS] AuthorizationUsed.nonce == calldata nonce
+  [PASS] Transfer log present
+  [PASS] Transfer.from == payer
+  [PASS] Transfer.to == payee
+  [PASS] Transfer.value == authorized value — 10000 base units
+
+[4] signature
+  [PASS] ERC-1271 isValidSignature(digest, signature) == 0x1626ba7e — payer contract 0x25A6f70DED3FF8A1BA8Dcee4EEb8430EcC3D1198 returned 0x1626ba7e
+
+[5] validity window
+  [PASS] block timestamp > validAfter — block 1796184044 (2026-12-02T04:00:44.000Z)
+  [PASS] block timestamp < validBefore — 1775s before expiry
+
+[6] gasless proof
+  [PASS] tx sender (relayer) != payer — sender 0x028afb39a0fa1432582e502d093132dca70b63d7, payer 0x25A6f70DED3FF8A1BA8Dcee4EEb8430EcC3D1198
+    gas: 89342 @ 20010000 wei = 1787733420000 wei, charged to the sender (relayer), not the payer
+
+[7] nonce state
+  [PASS] authorizationState(payer, nonce) == true (nonce consumed)
+
+=== ALL CHECKS PASSED ===
+payer 0x25A6f70DED3FF8A1BA8Dcee4EEb8430EcC3D1198 paid 0.01 USDG to 0x198c5C93259BEacd55862B8bEA0474a78441f995;
+submitted by relayer 0x028afb39a0fa1432582e502d093132dca70b63d7 in block 127876019; payer spent 0 gas.

@@ -2,3 +2,5 @@ node_modules/
 .env
 *.key
 *.pem
+contracts/out/
+contracts/cache/

@@ -53,6 +53,7 @@ import {
   recoverTypedDataAddress,
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
+import { loadPolicy, evaluatePolicy, measureDayVolume } from './lib/policy.mjs';
 
 // ---- config -----------------------------------------------------------------
 const STOA_API = process.env.STOA_API ?? 'https://stoadex.com/api/v1';
@@ -73,7 +74,11 @@ const SEND = process.env.SEND === '1';
 // authorization. The relayer is funded with a dust of ETH from the payer
 // first if it holds too little.
 const RELAYER_KEY_FILE = process.env.RELAYER_KEY_FILE ?? null;
-const RELAYER_FUND_WEI = 20000000000000n; // 0.00002 ETH — ~10x one submit's gas
+// Dust ETH sent from payer to relayer when the relayer holds less than this.
+// Set RELAYER_FUND_WEI=0 to disable auto-funding entirely (run 2, 2 Dec 2026:
+// the relayer still held ~10x one submit's gas from run 1, so no top-up was
+// needed; the submitter-gas check below still fails closed if truly short).
+const RELAYER_FUND_WEI = BigInt(process.env.RELAYER_FUND_WEI ?? '20000000000000'); // 0.00002 ETH — ~10x one submit's gas
 const VALIDITY_SECONDS = 1800; // validBefore = now + 30 min (docs allow at most 1 hour)
 
 const usdgAbi = parseAbi([
@@ -86,15 +91,27 @@ const usdgAbi = parseAbi([
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function getJson(url, { headers } = {}) {
-  const res = await fetch(url, { headers });
-  const text = await res.text();
-  let body;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    body = text;
+  // Retry transient network failures (the egress proxy occasionally drops
+  // a reused keep-alive socket mid-sequence; a fresh attempt succeeds).
+  // HTTP error statuses are NOT retried — they are real answers.
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url, { headers });
+      const text = await res.text();
+      let body;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = text;
+      }
+      return { status: res.status, body };
+    } catch (e) {
+      lastErr = e;
+      if (attempt < 3) await sleep(500 * attempt);
+    }
   }
-  return { status: res.status, body };
+  throw lastErr;
 }
 
 function loadPrivateKey() {
@@ -187,6 +204,40 @@ function main() {
       console.log(`   Nothing was signed for submission and nothing was sent on-chain.`);
       console.log(`   (Dry-run verification below still ran: the signature is built and`);
       console.log(`    verified locally, but it can only be submitted once funded.)`);
+    }
+
+    // 4b. Policy gate — BEFORE signing. The agent never signs whatever a
+    // 402 response asks for: per-payment cap, daily cap (measured from
+    // chain logs), payee allowlist, validity window, relayer rule and
+    // gas-price ceiling (verifier/policy.json, lib/policy.mjs). A refusal
+    // exits 4 with reasons; no signature is produced.
+    const policy = loadPolicy();
+    const submitterAddress = RELAYER_KEY_FILE
+      ? privateKeyToAccount((() => {
+          const raw = readFileSync(RELAYER_KEY_FILE, 'utf8');
+          for (const line of raw.split('\n')) {
+            const m = line.match(/^\s*private key\s*:\s*(?:0x)?([0-9a-fA-F]{64})\s*$/i);
+            if (m) return `0x${m[1]}`;
+          }
+          throw new Error(`no "Private key: <64 hex>" line found in relayer key file (${RELAYER_KEY_FILE})`);
+        })()).address
+      : account.address;
+    const { volume: dayVolumeBefore, note: dayVolumeNote } = await measureDayVolume(publicClient, USDG, account.address);
+    const gateGasPrice = await publicClient.getGasPrice();
+    const gateNow = BigInt(Math.floor(Date.now() / 1000));
+    const gate = evaluatePolicy(policy, {
+      payer: account.address, payee: x.payTo, value: price,
+      validAfter: 0n, validBefore: gateNow + BigInt(VALIDITY_SECONDS),
+      submitter: submitterAddress, dayVolumeBefore, now: gateNow, gasPriceWei: gateGasPrice,
+    }, 6);
+    console.log(`\n[4b] policy gate: ${gate.ok ? 'ALLOW' : 'REFUSE'} (day volume before: ${dayVolumeBefore} base units, ${dayVolumeNote}; gas ${gateGasPrice} wei, ceiling ${policy.gasPriceCeilingWei ?? 'none'})`);
+    if (!gate.ok) {
+      for (const r of gate.reasons) console.log(`     - ${r}`);
+      if (SEND) {
+        console.log(`\nPOLICY REFUSAL: nothing was signed, nothing submitted.`);
+        process.exit(4);
+      }
+      console.log(`     (dry run: rehearsal continues to show the signing flow; a live run would refuse here)`);
     }
 
     // 5. Build + sign the EIP-3009 authorization (local only) ------------------
@@ -300,6 +351,9 @@ function main() {
       throw new Error(`gas estimation failed (authorization likely unusable on-chain): ${e.message?.slice(0, 300)}`);
     }
     const gasPrice = await publicClient.getGasPrice();
+    if (policy.gasPriceCeilingWei !== undefined && gasPrice > BigInt(policy.gasPriceCeilingWei)) {
+      throw new Error(`gas price ${gasPrice} wei exceeds relayer ceiling ${policy.gasPriceCeilingWei} wei at submit time — refusing to relay into a gas spike`);
+    }
     const gasCost = gas * gasPrice;
     const submitterEth = await publicClient.getBalance({ address: submitter.address });
     console.log(`\n[7] LIVE submit: estimated gas ${gas} @ ${gasPrice} wei = ${gasCost} wei; submitter ETH ${submitterEth} wei (payer ETH ${ethBalance} wei)`);

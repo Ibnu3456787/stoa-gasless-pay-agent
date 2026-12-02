@@ -1,0 +1,41 @@
+=== Stoa batch settlement — independent on-chain verification ===
+tx:    0xad8194f1880b3f62fa75c8202673e9937f5fc5a60ea234a9d52163d474c0dc90
+rpc:   https://rpc.mainnet.chain.robinhood.com (chain 4663)
+explorer: https://robinhoodchain.blockscout.com/tx/0xad8194f1880b3f62fa75c8202673e9937f5fc5a60ea234a9d52163d474c0dc90
+
+[1] batch transaction
+  [PASS] tx succeeded — block 127877236, status success
+  [PASS] tx.to is Multicall3 — to 0xca11bde05977b3631167028862be2a173976ca11
+  [PASS] tx carries no ETH value — value 0 wei
+  [PASS] calldata decodes as aggregate3 — 2 inner calls
+  [PASS] every inner call targets USDG with allowFailure=false (all-or-nothing)
+
+[2] inner authorization 1/2
+  [PASS] calldata decodes as transferWithAuthorization — v/r/s overload
+    payer (from):  0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    payee (to):    0x198c5C93259BEacd55862B8bEA0474a78441f995
+    value:         10000 base units = 0.01 USDG
+    nonce:         0xea2995f8e9d7f690e5ebbbd9f5966cb90f7602b1a3079ed5af0d79db30fa51b3
+  [PASS] matching Transfer log present
+  [PASS] matching AuthorizationUsed log present
+  [PASS] signature recovers to the payer — 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+  [PASS] block timestamp inside validity window — block ts 1796184178, window (0, 1796185930)
+  [PASS] sender (relayer) != payer — gasless — sender 0x028afb39a0fa1432582e502d093132dca70b63d7
+  [PASS] authorizationState(payer, nonce) == true (nonce consumed)
+
+[3] inner authorization 2/2
+  [PASS] calldata decodes as transferWithAuthorization — v/r/s overload
+    payer (from):  0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+    payee (to):    0x198c5C93259BEacd55862B8bEA0474a78441f995
+    value:         10000 base units = 0.01 USDG
+    nonce:         0xfb0861541522c0ab0c30d003efd64e6082ab468b95bbd4cb3e9d5737d6778d5b
+  [PASS] matching Transfer log present
+  [PASS] matching AuthorizationUsed log present
+  [PASS] signature recovers to the payer — 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+  [PASS] block timestamp inside validity window — block ts 1796184178, window (0, 1796185953)
+  [PASS] sender (relayer) != payer — gasless — sender 0x028afb39a0fa1432582e502d093132dca70b63d7
+  [PASS] authorizationState(payer, nonce) == true (nonce consumed)
+
+[gas] one tx settled 2 payments: gasUsed 133664 @ 20040000 wei, charged to relayer 0x028afb39a0fa1432582e502d093132dca70b63d7
+
+=== ALL CHECKS PASSED ===

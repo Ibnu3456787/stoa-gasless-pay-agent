@@ -1,0 +1,37 @@
+=== EIP-3009 replay proof — settled authorization cannot move funds twice ===
+(read-only: eth_call + estimateGas + state reads; nothing broadcast)
+tx:  0x09ea8c12927dcccc9ac840145d4595b079f48e2c42e83de168d910bf6726bce4
+rpc: https://rpc.mainnet.chain.robinhood.com
+
+payer:         0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+payee:         0x198c5C93259BEacd55862B8bEA0474a78441f995
+value:         10000 base units = 0.01 USDG
+nonce:         0xefdc0129924b53956b685d869792e0f6cbff65a6eaed451d936f169448ac56dc
+validBefore:   1796185202 (2026-12-02T04:20:02.000Z)
+payment block: 127870191 (settle gasUsed 85395)
+latest block:  127879718 (timestamp 1796184457) — regime: IN-WINDOW (745s left)
+
+[1] nonce consumed (permanent EIP-3009 flag)
+  [PASS] authorizationState(payer, nonce) == true — flipped by the AuthorizationUsed log inside the payment tx; never resets
+
+[2] replay of the exact settled calldata — early-exit no-op, not a settlement
+  [PASS] replay eth_call succeeds (idempotent no-op semantics, no revert) — returns success with empty returndata
+  [PASS] replay gas < 60% of settle gas (transfer path not taken) — replay estimateGas 41494 vs settle gasUsed 85395 (48%) — a real transfer pays for sig check + 2 balance writes + nonce write + 2 logs
+
+[3] corrupted signature on the consumed nonce — return precedes signature verification
+  [PASS] tampered-signature replay also succeeds as a no-op — nonce short-circuit returns before the signature is examined
+  [PASS] tampered replay gas matches the no-op profile (< 60% of settle) — estimateGas 41494 — signature verification (which precedes any balance write) is never reached, so no funds can move
+
+[4] controls — the token still rejects everything that is not a consumed-nonce replay
+  [PASS] stranger payer reverts (signature does not recover to the claimed payer) — revert: InvalidSignature() (selector 0x8baa579f)
+  [PASS] expired validity window reverts — revert: AuthorizationExpired() (selector 0x0f05f5bf)
+  [PASS] fresh nonce + settled signature reverts (signature check is live for unconsumed nonces) — revert: InvalidSignature() (selector 0x8baa579f); control nonce unconsumed=true
+
+[5] balances — zero funds move
+  [PASS] payer USDG balance unchanged across the proof — 14742 -> 14742 base units
+  [PASS] payee USDG balance unchanged across the proof — 585000 -> 585000 base units
+  (simulations broadcast nothing; legs 2–3 show a broadcast replay would
+   execute only the ~41k-gas early exit and return before signature
+   verification — the Transfer path is unreachable for a consumed nonce.)
+
+=== REPLAY PROOF PASSED — the settled authorization cannot move funds twice ===

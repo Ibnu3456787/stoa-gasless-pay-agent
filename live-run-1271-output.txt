@@ -1,0 +1,22 @@
+=== stoa ERC-1271 contract-wallet payment ===
+mode: LIVE (SEND=1)
+contract wallet (payer): 0x25a6f70ded3ff8a1ba8dcee4eeb8430ecc3d1198
+owner (signer): 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E | relayer: 0x028afB39A0Fa1432582e502d093132Dca70b63d7
+service: ed1bd215 "Stoa trade brief (example)" — 0.01 USDG/call
+terms: pay id eeed7442acb49260, nonce 0x8d946318166913e760a0304868398410d4a39b63b49fbbe96c4786f8dd9635b6, payTo 0x198c5C93259BEacd55862B8bEA0474a78441f995
+policy: ALLOW (day volume before 0, gas 20054000 wei)
+signed digest 0xb368f62efd72a40c8da9714a715a0edefd2d5c22e9bcbe9f91e51cd7c86e6333 with owner key; wallet isValidSignature pre-flight: 0x1626ba7e OK
+signature: 0x0dccf1f167…[redacted while valid]
+
+settled: tx 0xb8603fa5d1d6f29521965649466d3e1bc919f4088934bd94985dc94912c6459d
+  block 127876019, gasUsed 89342 @ 20010000 wei (relayer paid)
+redeem: HTTP 200
+  result: {"token":"0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168","safety":{"chain":"robinhood","token":"0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168","symbol":"USDG","test":{"amountIn":"1000000000000000","gas":"ETH","buyOk":true,"sellOk":true,"buyTaxPct":0,"sellTaxPct":0,"roundTripPct":-0.05,"why":null},"creatorPct":null,"top10Pct":null,"verdict":"ok","notes":[],"checkedAt":1796184048,"privateSwap":{"app":"Gloam","url":"https://www.gloam.trade/app/vault?tab=swap#from=ETH&to=USDG&amount=0.05&chain=robinhood&p=GGBxoioRYIoYBbJ0MzrR","note":"Gloam is a separate app that swaps from a private balance; Stoa does not route it. The user reviews and confirms there."}},"market":{"market":{"totalMarketCapUsd":2051732500000,"marketCapChange24hPct":-1.39,"btcDominancePct":58.54,"ethDominancePct":9.89,"btcUsd":59731.
+verify: {"paid":true,"service":"ed1bd215","payment":{"id":"eeed7442acb49260","method":"eip3009","from":"0x25A6f70DED3FF8A1BA8Dcee4EEb8430EcC3D1198","amount":"0.01","tx":"0xb8603fa5d1d6f29521965649466d3e1bc919f4088934bd94985dc94912c6459d"}}
+receipt #2 appended: 0x908dececaa59173bb62e41c7534ebb8d6463bd531ebbd79ec66f12ea11d30cb1
+
+=== ERC-1271 PAYMENT COMPLETE ===
+- tx: 0xb8603fa5d1d6f29521965649466d3e1bc919f4088934bd94985dc94912c6459d (block 127876019)
+- contract wallet USDG: 10000 -> 0 (delta -10000)
+- contract wallet ETH: 0 -> 0 (delta 0; gasless = 0)
+- relayer ETH: 16584338420000 -> 14796605000000 (paid 1787733420000 wei gas)

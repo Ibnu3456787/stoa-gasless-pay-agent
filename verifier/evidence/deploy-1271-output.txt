@@ -1,0 +1,8 @@
+deployer/owner: 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E
+deploy simulation: gas 337064 @ 20004000 wei = 6742628256000 wei; deployer ETH 1333266874884000 wei
+deployed Agent1271Wallet: 0x25a6f70ded3ff8a1ba8dcee4eeb8430ecc3d1198
+  deploy tx 0x952f2870940360f96f3b96e5d009a4a3c842934eb0fa361df5fd413fecb18698, block 127874576, gasUsed 333252
+  owner() on-chain: 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E OK
+funded 10000 base units USDG: tx 0x53b7ea76f48a3e024a5e1e991bf30d6b5b5a4b966bb902aa557f127b56d40861; wallet USDG balance 10000
+
+WALLET1271=0x25a6f70ded3ff8a1ba8dcee4eeb8430ecc3d1198

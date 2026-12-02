@@ -8,7 +8,16 @@
   "scripts": {
     "dry": "node pay-gasless.mjs",
     "send": "SEND=1 node pay-gasless.mjs",
+    "batch": "node pay-batch.mjs",
+    "batch:send": "SEND=1 node pay-batch.mjs",
+    "deploy1271": "node deploy-1271.mjs",
+    "pay1271": "node pay-1271.mjs",
+    "mcp": "node mcp/server.mjs",
+    "mcp:test": "node mcp/test-client.mjs",
+    "test": "node --test tests/policy.test.mjs tests/receipts.test.mjs tests/batch-encoding.test.mjs",
     "verify": "node verifier/verify-payment.mjs",
+    "verify-batch": "node verifier/verify-batch.mjs",
+    "receipts": "node verifier/receipt-chain.mjs",
     "replay": "node verifier/replay-proof.mjs",
     "policy": "node verifier/policy-caps.mjs"
   },
