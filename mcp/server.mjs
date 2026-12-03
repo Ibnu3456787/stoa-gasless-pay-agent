@@ -23,7 +23,7 @@ import {
   signEoaAuthorization, sign1271Authorization, relaySingle, relayBatch,
   redeemService, verifyPayment, PolicyRefusal, USDG, usdgAbi, MULTICALL3, multicall3Abi,
 } from '../lib/stoa.mjs';
-import { loadPolicy, evaluatePolicy, measureDayVolume } from '../lib/policy.mjs';
+import { loadPolicy, evaluatePolicy, measureVolumes } from '../lib/policy.mjs';
 import { loadChain, saveChain, appendReceipt, verifyChainCrypto } from '../lib/receipts.mjs';
 import { parseUnits, formatUnits, decodeFunctionData } from 'viem';
 
@@ -138,10 +138,11 @@ async function toolPolicyCheck(args) {
   const policy = loadPolicy();
   const payer = args.payer ?? loadPayer().address;
   const decimals = await client.readContract({ address: USDG, abi: usdgAbi, functionName: 'decimals' });
-  const { volume, note } = await measureDayVolume(client, USDG, payer);
+  const volumes = await measureVolumes(client, USDG, payer);
   const gasPriceWei = await client.getGasPrice();
   const now = BigInt(Math.floor(Date.now() / 1000));
   const relayer = loadRelayer();
+  // Daily cap binds on the rolling-24h volume (covers the UTC day).
   const result = evaluatePolicy(policy, {
     payer,
     payee: args.payee,
@@ -149,7 +150,7 @@ async function toolPolicyCheck(args) {
     validAfter: 0n,
     validBefore: now + BigInt(args.validitySeconds ?? 1800),
     submitter: relayer.address,
-    dayVolumeBefore: volume,
+    dayVolumeBefore: volumes.rollingVolume,
     now,
     gasPriceWei,
   }, decimals);
@@ -157,8 +158,9 @@ async function toolPolicyCheck(args) {
     decision: result.ok ? 'ALLOW' : 'REFUSE',
     reasons: result.reasons,
     measured: {
-      dayVolumeBeforeUsdg: formatUnits(volume, decimals),
-      dayVolumeNote: note,
+      rolling24hVolumeBeforeUsdg: formatUnits(volumes.rollingVolume, decimals),
+      dayVolumeBeforeUsdg: formatUnits(volumes.dayVolume, decimals),
+      volumeNote: volumes.note,
       gasPriceWei: String(gasPriceWei),
       gasPriceCeilingWei: policy.gasPriceCeilingWei ?? null,
     },

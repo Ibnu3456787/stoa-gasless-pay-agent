@@ -53,7 +53,7 @@ import {
   recoverTypedDataAddress,
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { loadPolicy, evaluatePolicy, measureDayVolume } from './lib/policy.mjs';
+import { loadPolicy, evaluatePolicy, measureVolumes } from './lib/policy.mjs';
 
 // ---- config -----------------------------------------------------------------
 const STOA_API = process.env.STOA_API ?? 'https://stoadex.com/api/v1';
@@ -222,15 +222,16 @@ function main() {
           throw new Error(`no "Private key: <64 hex>" line found in relayer key file (${RELAYER_KEY_FILE})`);
         })()).address
       : account.address;
-    const { volume: dayVolumeBefore, note: dayVolumeNote } = await measureDayVolume(publicClient, USDG, account.address);
+    // Daily cap is enforced on the rolling-24h volume (covers the UTC day).
+    const volumes = await measureVolumes(publicClient, USDG, account.address);
     const gateGasPrice = await publicClient.getGasPrice();
     const gateNow = BigInt(Math.floor(Date.now() / 1000));
     const gate = evaluatePolicy(policy, {
       payer: account.address, payee: x.payTo, value: price,
       validAfter: 0n, validBefore: gateNow + BigInt(VALIDITY_SECONDS),
-      submitter: submitterAddress, dayVolumeBefore, now: gateNow, gasPriceWei: gateGasPrice,
+      submitter: submitterAddress, dayVolumeBefore: volumes.rollingVolume, now: gateNow, gasPriceWei: gateGasPrice,
     }, 6);
-    console.log(`\n[4b] policy gate: ${gate.ok ? 'ALLOW' : 'REFUSE'} (day volume before: ${dayVolumeBefore} base units, ${dayVolumeNote}; gas ${gateGasPrice} wei, ceiling ${policy.gasPriceCeilingWei ?? 'none'})`);
+    console.log(`\n[4b] policy gate: ${gate.ok ? 'ALLOW' : 'REFUSE'} (rolling-24h volume before: ${volumes.rollingVolume} base units, UTC-day volume: ${volumes.dayVolume}, ${volumes.note}; gas ${gateGasPrice} wei, ceiling ${policy.gasPriceCeilingWei ?? 'none'})`);
     if (!gate.ok) {
       for (const r of gate.reasons) console.log(`     - ${r}`);
       if (SEND) {

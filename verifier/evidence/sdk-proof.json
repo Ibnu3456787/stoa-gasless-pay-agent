@@ -1,0 +1,470 @@
+{
+  "proof": "sdk-dry-run-simulation",
+  "generatedAt": "2026-12-03T04:03:17.911Z",
+  "chainId": 4663,
+  "payer": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E",
+  "relayer": "0x028afB39A0Fa1432582e502d093132Dca70b63d7",
+  "livePaymentAttempted": false,
+  "steps": {
+    "quote": {
+      "service": {
+        "id": "ed1bd215",
+        "name": "Stoa trade brief (example)",
+        "priceUsdg": "0.01",
+        "seller": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+        "calls": 65,
+        "endpoint": "https://stoadex.com/api/v1/services/example/brief"
+      },
+      "terms": {
+        "payTo": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+        "amountBaseUnits": "10000",
+        "amountUsdg": "0.01",
+        "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+        "network": "eip155:4663",
+        "nonce": "0x7f1b6bef90e1e86a295dd8745905eea8fab4f54df39f87583fa92a7b81b52060",
+        "payId": "51a34321b261934d",
+        "payBlock": 128686973
+      }
+    },
+    "realPolicyCheck": {
+      "ok": false,
+      "reasons": [
+        "spend volume would reach 5.875224 USDG, over daily cap 0.20 USDG"
+      ],
+      "dayVolumeBefore": "5855224",
+      "rollingVolumeBefore": "5865224",
+      "enforcedVolumeBefore": "5865224",
+      "volumeNote": "scanned blocks 127877539..128687050; UTC day from 1796256000 (block 128552763), rolling 86400s window from 1796184214 (block 127877539)",
+      "gasPriceWei": "20000000",
+      "decimals": 6,
+      "decision": "REFUSE"
+    },
+    "proofPolicyCheck": {
+      "ok": true,
+      "reasons": [],
+      "dayVolumeBefore": "5855224",
+      "rollingVolumeBefore": "5865224",
+      "enforcedVolumeBefore": "5865224",
+      "volumeNote": "scanned blocks 127878781..128688242; UTC day from 1796256000 (block 128552763), rolling 86400s window from 1796184352 (block 127878781)",
+      "gasPriceWei": "20034000",
+      "decimals": 6,
+      "decision": "ALLOW"
+    },
+    "proofPayDryRun": {
+      "dryRun": true,
+      "signed": false,
+      "reason": "insufficient USDG (0 < 10000) — refusing to sign",
+      "service": {
+        "id": "ed1bd215",
+        "name": "Stoa trade brief (example)",
+        "priceUsdg": "0.01",
+        "seller": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+        "calls": 65,
+        "endpoint": "https://stoadex.com/api/v1/services/example/brief"
+      },
+      "terms": {
+        "payTo": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+        "amountBaseUnits": "10000",
+        "amountUsdg": "0.01",
+        "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+        "network": "eip155:4663",
+        "nonce": "0xcdda2025bc84e368b2153744cb764af25b30327902025b7588e386e82f56ede7",
+        "payId": "1737777d8cb8dec8",
+        "payBlock": 128690107
+      }
+    },
+    "simulationGoodSignature": {
+      "reverted": true,
+      "selector": "0x356680b7",
+      "name": "InsufficientFunds()",
+      "detail": "token balance check",
+      "revertData": "0x356680b7",
+      "message": "Execution reverted for an unknown reason."
+    },
+    "simulationBadSignature": {
+      "reverted": true,
+      "selector": "0x8baa579f",
+      "name": "InvalidSignature()",
+      "detail": "EIP-3009 signature validation",
+      "revertData": "0x8baa579f",
+      "message": "Execution reverted for an unknown reason."
+    },
+    "simulationBatch": {
+      "reverted": true,
+      "selector": "0x08c379a0",
+      "name": "Error(string)",
+      "detail": "Multicall3: call failed",
+      "revertData": "0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000174d756c746963616c6c333a2063616c6c206661696c6564000000000000000000",
+      "message": "Execution reverted with reason: Multicall3: call failed."
+    },
+    "simulationBatchDiagnostic": {
+      "reverted": false,
+      "inner": [
+        {
+          "success": false,
+          "selector": "0x356680b7",
+          "name": "InsufficientFunds()",
+          "detail": "token balance check"
+        },
+        {
+          "success": false,
+          "selector": "0x356680b7",
+          "name": "InsufficientFunds()",
+          "detail": "token balance check"
+        }
+      ]
+    },
+    "verifyRun2": {
+      "ok": true,
+      "checks": [
+        {
+          "label": "tx succeeded",
+          "ok": true,
+          "detail": "block 127870191, status success"
+        },
+        {
+          "label": "tx carries no ETH value (payment is token-only)",
+          "ok": true,
+          "detail": "value 0 wei"
+        },
+        {
+          "label": "tx.to is the USDG contract",
+          "ok": true,
+          "detail": "to 0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+        },
+        {
+          "label": "calldata decodes as transferWithAuthorization",
+          "ok": true,
+          "detail": "v/r/s overload"
+        },
+        {
+          "label": "AuthorizationUsed log matches (authorizer, nonce)",
+          "ok": true,
+          "detail": "authorizer 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E"
+        },
+        {
+          "label": "Transfer log matches (from, to, value)",
+          "ok": true,
+          "detail": "10000 base units"
+        },
+        {
+          "label": "signature recovers to the payer",
+          "ok": true,
+          "detail": "domain \"Global Dollar\" v1, recovered 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E"
+        },
+        {
+          "label": "block timestamp inside (validAfter, validBefore)",
+          "ok": true,
+          "detail": "block 1796183409, window (0, 1796185202)"
+        },
+        {
+          "label": "gasless: tx sender (relayer) != payer",
+          "ok": true,
+          "detail": "sender 0x028afb39a0fa1432582e502d093132dca70b63d7, payer 0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E"
+        },
+        {
+          "label": "authorizationState(payer, nonce) == true (nonce consumed)",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "payments": [
+        {
+          "index": 0,
+          "kind": "eoa",
+          "payer": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E",
+          "payee": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+          "value": "10000",
+          "valueUsdg": "0.01",
+          "validAfter": "0",
+          "validBefore": "1796185202",
+          "nonce": "0xefdc0129924b53956b685d869792e0f6cbff65a6eaed451d936f169448ac56dc"
+        }
+      ],
+      "tx": {
+        "hash": "0x09ea8c12927dcccc9ac840145d4595b079f48e2c42e83de168d910bf6726bce4",
+        "blockNumber": "127870191",
+        "blockTimestamp": "1796183409",
+        "from": "0x028afb39a0fa1432582e502d093132dca70b63d7",
+        "to": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+        "gasUsed": "85395",
+        "effectiveGasPrice": "20004000"
+      }
+    },
+    "verifyReceipts": {
+      "ok": true,
+      "receiptCount": 5,
+      "checks": [
+        {
+          "label": "receipt 0: index sequential",
+          "ok": true,
+          "detail": "index=0"
+        },
+        {
+          "label": "receipt 0: prevHash links to previous receipt",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 0: hash recomputes",
+          "ok": true,
+          "detail": "0xbad5be53b6ea4edd5321f53cadd1d40fdc3216da06f3397a49ec8b358c5e0486"
+        },
+        {
+          "label": "receipt 0: signature recovers to signer",
+          "ok": true,
+          "detail": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E"
+        },
+        {
+          "label": "receipt 1: index sequential",
+          "ok": true,
+          "detail": "index=1"
+        },
+        {
+          "label": "receipt 1: prevHash links to previous receipt",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 1: hash recomputes",
+          "ok": true,
+          "detail": "0x5aad1262c88aedc5c25c1d1a62436939c77fc4640742646258854e350033d0ba"
+        },
+        {
+          "label": "receipt 1: signature recovers to signer",
+          "ok": true,
+          "detail": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E"
+        },
+        {
+          "label": "receipt 2: index sequential",
+          "ok": true,
+          "detail": "index=2"
+        },
+        {
+          "label": "receipt 2: prevHash links to previous receipt",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 2: hash recomputes",
+          "ok": true,
+          "detail": "0x908dececaa59173bb62e41c7534ebb8d6463bd531ebbd79ec66f12ea11d30cb1"
+        },
+        {
+          "label": "receipt 2: signature recovers to signer",
+          "ok": true,
+          "detail": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E"
+        },
+        {
+          "label": "receipt 3: index sequential",
+          "ok": true,
+          "detail": "index=3"
+        },
+        {
+          "label": "receipt 3: prevHash links to previous receipt",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 3: hash recomputes",
+          "ok": true,
+          "detail": "0x7c2ee06e3d91ac41d24037346695c51b232b53b079beae5f50f7511146dcb5c6"
+        },
+        {
+          "label": "receipt 3: signature recovers to signer",
+          "ok": true,
+          "detail": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E"
+        },
+        {
+          "label": "receipt 4: index sequential",
+          "ok": true,
+          "detail": "index=4"
+        },
+        {
+          "label": "receipt 4: prevHash links to previous receipt",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 4: hash recomputes",
+          "ok": true,
+          "detail": "0x747e5941700e10498a8aea231c4e05d8a7274798c8525edb76f2488e264f6010"
+        },
+        {
+          "label": "receipt 4: signature recovers to signer",
+          "ok": true,
+          "detail": "0x538e7E6b0fFEa20864d7f6b3e944ddC07c4bb39E"
+        },
+        {
+          "label": "receipt 0: tx succeeded",
+          "ok": true,
+          "detail": "block 127153625"
+        },
+        {
+          "label": "receipt 0: block matches",
+          "ok": true,
+          "detail": "chain 127153625, receipt 127153625"
+        },
+        {
+          "label": "receipt 0: Transfer log matches payer/payee/value",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 0: AuthorizationUsed log matches nonce",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 1: tx succeeded",
+          "ok": true,
+          "detail": "block 127870191"
+        },
+        {
+          "label": "receipt 1: block matches",
+          "ok": true,
+          "detail": "chain 127870191, receipt 127870191"
+        },
+        {
+          "label": "receipt 1: Transfer log matches payer/payee/value",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 1: AuthorizationUsed log matches nonce",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 2: tx succeeded",
+          "ok": true,
+          "detail": "block 127876019"
+        },
+        {
+          "label": "receipt 2: block matches",
+          "ok": true,
+          "detail": "chain 127876019, receipt 127876019"
+        },
+        {
+          "label": "receipt 2: Transfer log matches payer/payee/value",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 2: AuthorizationUsed log matches nonce",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 3: tx succeeded",
+          "ok": true,
+          "detail": "block 127877236"
+        },
+        {
+          "label": "receipt 3: block matches",
+          "ok": true,
+          "detail": "chain 127877236, receipt 127877236"
+        },
+        {
+          "label": "receipt 3: Transfer log matches payer/payee/value",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 3: AuthorizationUsed log matches nonce",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 4: tx succeeded",
+          "ok": true,
+          "detail": "block 127877236"
+        },
+        {
+          "label": "receipt 4: block matches",
+          "ok": true,
+          "detail": "chain 127877236, receipt 127877236"
+        },
+        {
+          "label": "receipt 4: Transfer log matches payer/payee/value",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "label": "receipt 4: AuthorizationUsed log matches nonce",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    }
+  },
+  "balances": {
+    "payerUsdgBaseUnits": "0",
+    "payerEthWei": "322480829210089",
+    "relayerEthWei": "12117978440000"
+  },
+  "livePaymentSkippedReason": "payer USDG balance is 0; a live 0.01 USDG payment needs funding the proof must not perform (no top-ups). Simulation proof instead.",
+  "assertions": [
+    {
+      "name": "payer USDG balance read from chain",
+      "ok": true,
+      "detail": "0 USDG — live payment not attempted, simulation proof follows"
+    },
+    {
+      "name": "quote cross-check passed (402 payTo + amount match /call)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "real gate REFUSEs: rolling-24h outflow busts the 0.20 USDG daily cap",
+      "ok": true,
+      "detail": "rolling 5.865224 USDG > cap 0.20 USDG (owner's own 3 Dec transfer, measured from chain logs)"
+    },
+    {
+      "name": "proof-policy gate ALLOWs the 0.01 USDG payment",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pay() dry-run refuses to sign while underfunded (fail-closed)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "simulation signature recovers to the payer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "eth_call with valid signature reverts InsufficientFunds() at the balance check",
+      "ok": true,
+      "detail": "InsufficientFunds() 0x356680b7 — signature, nonce and window checks all passed first"
+    },
+    {
+      "name": "corrupted-signature control reverts InvalidSignature() (signature check discriminates)",
+      "ok": true,
+      "detail": "good: InsufficientFunds() vs bad: InvalidSignature()"
+    },
+    {
+      "name": "production batch eth_call reverts (all-or-nothing Multicall3)",
+      "ok": true,
+      "detail": "Multicall3: call failed"
+    },
+    {
+      "name": "diagnostic batch: both inner calls fail with InsufficientFunds()",
+      "ok": true,
+      "detail": "InsufficientFunds(), InsufficientFunds()"
+    },
+    {
+      "name": "verifyPaymentTx passes the run-2 payment from chain data alone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "verifyReceipts passes the signed receipt chain",
+      "ok": true,
+      "detail": "5 receipts"
+    }
+  ],
+  "ok": true
+}

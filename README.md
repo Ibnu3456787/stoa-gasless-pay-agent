@@ -31,9 +31,11 @@ Around that core flow the repo now carries a full agent payment stack —
 every piece exercised live on Robinhood Chain (see "Upgrade" below):
 
 - **Policy gate** ([`lib/policy.mjs`](lib/policy.mjs)): every payment is
-  evaluated *before* signing — per-payment cap, daily cap measured from
-  chain logs, payee allowlist, validity bound, relayer-must-differ, and a
-  relayer gas-price ceiling. Outside policy = refused locally, never signed.
+  evaluated *before* signing — per-payment cap, daily cap enforced on a
+  **rolling 24h window** measured from chain logs (stricter than a
+  calendar-day cap), payee allowlist, validity bound,
+  relayer-must-differ, and a relayer gas-price ceiling. Outside policy =
+  refused locally, never signed.
 - **Batch relay** ([`pay-batch.mjs`](pay-batch.mjs)): N authorizations settle
   atomically in one Multicall3 transaction (`allowFailure=false`).
 - **ERC-1271 contract wallet** ([`contracts/src/Agent1271Wallet.sol`](contracts/src/Agent1271Wallet.sol)):
@@ -42,6 +44,11 @@ every piece exercised live on Robinhood Chain (see "Upgrade" below):
 - **MCP server** ([`mcp/server.mjs`](mcp/server.mjs)): the whole capability
   as 7 Model Context Protocol tools for MCP-capable agents, dry-run by
   default.
+- **SDK** ([`sdk/`](sdk/)): a packaged ESM library
+  (`createStoaPayClient`) over the same policy-gated flows — quote,
+  policy check, pay, batch, ERC-1271, chain-data verification, signed
+  receipts — dry-run by default, with examples and a mocked-transport
+  test suite.
 - **Signed receipt chain** ([`lib/receipts.mjs`](lib/receipts.mjs),
   [`receipts/chain.json`](receipts/chain.json)): every settled payment gets
   an EIP-712-signed, hash-chained receipt — completeness and order are
@@ -227,13 +234,15 @@ check. Full run log: [`live-run-relayer-2-output.txt`](live-run-relayer-2-output
 
 ### Policy gate — refuses before signing, proven live
 
-Every payer path (CLI, batch, ERC-1271, MCP) evaluates
+Every payer path (CLI, batch, ERC-1271, MCP, SDK) evaluates
 [`verifier/policy.json`](verifier/policy.json) **before** signing:
-per-payment cap 0.05 USDG, daily cap 0.20 USDG (measured from the payer's
-same-day USDG Transfer-out logs on-chain), payee allowlist, max 3600s
-validity, relayer ≠ payer, and a relayer gas-price ceiling of
-100,000,000 wei (~5× the observed ~20,000,000 wei). A refusal produces no
-signature and no transaction.
+per-payment cap 0.05 USDG, daily cap 0.20 USDG enforced on a **rolling
+24h window** of the payer's USDG Transfer-out logs on-chain (the window
+always covers the UTC calendar day, so this binds harder than a
+calendar-day cap; both volumes are measured and reported), payee
+allowlist, max 3600s validity, relayer ≠ payer, and a relayer
+gas-price ceiling of 100,000,000 wei (~5× the observed ~20,000,000
+wei). A refusal produces no signature and no transaction.
 
 Live refusals (real `SEND=1` runs, captured):
 
@@ -300,7 +309,7 @@ signature verification, simulation and gas-ceiling check.
 |---|---|
 | `stoa_services` | List Stoa services (price, seller, calls) |
 | `stoa_quote` | Fresh x402 terms + endpoint 402 cross-check; signs nothing |
-| `stoa_policy_check` | ALLOW/REFUSE with reasons + measured day volume/gas |
+| `stoa_policy_check` | ALLOW/REFUSE with reasons + measured rolling-24h/day volume + gas |
 | `stoa_pay` | Pay one call (EOA or `method:"erc1271"`); dry-run default |
 | `stoa_pay_batch` | Settle 2–5 payments in one Multicall3 tx; dry-run default |
 | `stoa_verify_payment` | Verify any settled tx (solo or batch) from chain data |
@@ -313,6 +322,45 @@ live batch, verify, receipts — is captured in
 [`verifier/evidence/mcp-live-output.txt`](verifier/evidence/mcp-live-output.txt).
 Run it: `node mcp/server.mjs` (logs to stderr; keys never leave the process
 and are never returned in tool results).
+
+### SDK — the payment stack as a library
+
+[`sdk/`](sdk/) packages the same `lib/` flows as an ESM library
+(`stoa-gasless-pay-sdk`, viem peer dependency, no other runtime deps)
+so other agents can embed the capability instead of shelling out:
+
+```js
+import { createStoaPayClient } from './sdk/src/index.mjs';
+
+const client = createStoaPayClient({ payer, relayer });
+const quote = await client.quote();        // terms + live 402 cross-check
+const check = await client.policyCheck();  // ALLOW / REFUSE, signs nothing
+const dry = await client.pay();            // sign + simulate, no broadcast
+const live = await client.pay({ dryRun: false }); // relay + redeem + receipt
+const batch = await client.payBatch({ count: 3, dryRun: false });
+const v = await client.verifyPaymentTx(live.txHash); // chain data alone
+```
+
+API: `listServices`, `quote`, `policyCheck`, `balances`, `pay`
+(EOA or ERC-1271 via `contractWallet`), `payBatch`, `verifyPaymentTx`
+(solo + batch), `verifyReceipts` — plus standalone exports for the
+policy evaluator, rolling-volume measurement, receipt chain, and
+calldata encoding. Full reference: [`sdk/README.md`](sdk/README.md);
+runnable examples in [`sdk/examples/`](sdk/examples/).
+
+Proof: the SDK's live path is the same relay code that settled the
+five payments above. At SDK-proof time (3 Dec 2026) the payer wallet
+held 0 USDG, so instead of a new live payment the SDK ships a live
+dry-run/simulation proof ([`verifier/sdk-proof.mjs`](verifier/sdk-proof.mjs),
+evidence [`verifier/evidence/sdk-proof-output.txt`](verifier/evidence/sdk-proof-output.txt)):
+the real policy gate **refuses** on live chain data (rolling-24h
+outflow 5.865224 USDG vs the 0.20 cap), `pay()` refuses to sign while
+underfunded, and `eth_call` simulations show the token contract
+accepts SDK-produced signatures up to the balance check
+(`InsufficientFunds()` for valid signatures vs `InvalidSignature()`
+for a corrupted-signature control) — for both a single payment and a
+2-payment batch. SDK verification passes the run-2
+payment and the receipt chain from chain data alone.
 
 ### Signed receipt chain — completeness you can audit
 
@@ -332,40 +380,47 @@ RECEIPT CHAIN VERIFIED.
 
 ### Tests
 
-- `npm test` — **23/23 unit tests pass** (13 policy, 6 receipts, 4 batch
-  encoding).
+- `npm test` — **52/52 unit tests pass** (13 policy, 6 receipts, 4 batch
+  encoding, 6 rolling-24h volume, 23 SDK with mocked transport).
 - `forge test` in `contracts/` — **7/7 Foundry tests pass** for
   `Agent1271Wallet` (owner-only signatures, magic value, rescue rules).
 
 ## How this compares
 
 Honest feature matrix against the other live-proof Stoa entries (from their
-public repos, read 2 Dec 2026). ✅ = present and evidenced, — = not present
-in the repo.
+public repos, read 2 Dec 2026; the webski101 column was added 3 Dec 2026
+from public materials — for that column, — means "not evidenced in the
+materials read", not a claim of absence). ✅ = present and evidenced,
+— = not present in the repo.
 
-| Capability | [bexy777](https://github.com/bexy777/stoa-gasless-agent) | [newjazzcity](https://github.com/newjazzcity/nomad-stoa-gasless) | [thisALL](https://github.com/thisALL/stoa-gasless-agent) | **this repo** |
-|---|---|---|---|---|
-| Live gasless payment(s) | ✅ live proof JSON | ✅ proof.json | ✅ 1 live tx | ✅ **5 payments / 4 txs** |
-| Repeatability (2nd live payment, new params) | — | — | — | ✅ run 2, block 127870191 |
-| Independent verifier from chain data alone | ⚠️ needs their own proof file | — | — | ✅ keyless, tx hash only |
-| Replay proof | ✅ service-level (HTTP 409) | — | — | ✅ on-chain semantics proof (see below) |
-| Pre-signing policy gate (caps, allowlist, gas ceiling) | ⚠️ negative tests | — | — | ✅ live refusals captured |
-| Seller/quote cross-check | ✅ seller-check | ✅ quote/settle/redeem split | — | ✅ 402-vs-`/call` cross-check |
-| Batch settlement (N payments, 1 tx) | — | — | — | ✅ Multicall3, gas 133,664 for 2 |
-| ERC-1271 contract-wallet payment | — | ✅ route | — | ✅ deployed + live payment |
-| MCP server | — | — | — | ✅ 7 tools, batch driven via MCP |
-| Signed receipt chain | — | — | — | ✅ 5 receipts, verified |
-| Tests | ✅ TS + vitest, negative tests | — | — | ✅ 23 unit + 7 Foundry |
-| Typed confirmation | ✅ | — | — | ✅ EIP-712 typed signing + recovery check |
+| Capability | [bexy777](https://github.com/bexy777/stoa-gasless-agent) | [newjazzcity](https://github.com/newjazzcity/nomad-stoa-gasless) | [thisALL](https://github.com/thisALL/stoa-gasless-agent) | [webski101](https://github.com/webski101/stoa-pay) | **this repo** |
+|---|---|---|---|---|---|
+| Live gasless payment(s) | ✅ live proof JSON | ✅ proof.json | ✅ 1 live tx | ✅ tx `0xc9ab35b2…`, payer 0 ETH | ✅ **5 payments / 4 txs** |
+| Repeatability (2nd live payment, new params) | — | — | — | — | ✅ run 2, block 127870191 |
+| Independent verifier from chain data alone | ⚠️ needs their own proof file | — | — | ⚠️ verify-tx PASS (keyless-ness unverified) | ✅ keyless, tx hash only |
+| Replay proof | ✅ service-level (HTTP 409) | — | — | — | ✅ on-chain semantics proof (see below) |
+| Pre-signing policy gate (caps, allowlist, gas ceiling) | ⚠️ negative tests | — | — | ⚠️ daily spend cap | ✅ live refusals captured |
+| Rolling-24h spend cap (chain-measured) | — | — | — | ⚠️ daily cap (window semantics unverified) | ✅ rolling 24h from Transfer logs, live refusal |
+| Seller/quote cross-check | ✅ seller-check | ✅ quote/settle/redeem split | — | — | ✅ 402-vs-`/call` cross-check |
+| Batch settlement (N payments, 1 tx) | — | — | — | — | ✅ Multicall3, gas 133,664 for 2 |
+| ERC-1271 contract-wallet payment | — | ✅ route | — | — | ✅ deployed + live payment |
+| MCP server | — | — | — | ✅ | ✅ 7 tools, batch driven via MCP |
+| Packaged SDK | — | — | — | ✅ | ✅ `sdk/` ESM library + examples + tests |
+| Signed receipt chain | — | — | — | — | ✅ 5 receipts, verified |
+| Tests | ✅ TS + vitest, negative tests | — | — | — | ✅ 52 unit + 7 Foundry |
+| Typed confirmation | ✅ | — | — | — | ✅ EIP-712 typed signing + recovery check |
 
 Where rivals are genuinely strong: bexy777 is the most protocol-thorough
 single-payment entry (typed confirmation, seller-check, service-level
 replay rejection); newjazzcity pioneered the ERC-1271 route and a clean
-quote/settle/redeem split. This repo matches those where they matter and
-adds what none of them have: a verifier that needs nothing but a tx hash,
-an on-chain replay-semantics proof, a pre-signing policy gate with live
-refusals, atomic batch settlement, an MCP surface, and a signed receipt
-chain over five live payments.
+quote/settle/redeem split; webski101 has the broadest packaging (SDK +
+MCP + live proof + daily spend cap). This repo matches those where they
+matter — including an SDK and MCP surface of its own — and adds what
+none of them have: a verifier that needs nothing but a tx hash, an
+on-chain replay-semantics proof, a pre-signing policy gate whose daily
+cap binds on a rolling 24h window measured from chain logs (with live
+refusals), atomic batch settlement, and a signed receipt chain over
+five live payments.
 
 ## Verify it yourself
 
@@ -476,7 +531,8 @@ relayer must differ from payer, relayer gas-price ceiling 100,000,000 wei),
 evaluated against the real payment — including the payer's same-day USDG
 outflow measured from chain logs — and against hypotheticals that each
 break one rule. The same gate runs inside every live payer path
-([`lib/policy.mjs`](lib/policy.mjs)); live refusals are captured under
+([`lib/policy.mjs`](lib/policy.mjs)), where the daily cap binds on the
+rolling-24h volume; live refusals are captured under
 `verifier/evidence/policy-refusal-*.txt`.
 
 ```
